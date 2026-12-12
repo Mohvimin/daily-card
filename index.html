@@ -46,8 +46,6 @@ input.big:focus{border-color:var(--g)}
 .prices>div>label{margin-bottom:6px}
 .bs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bs.single{grid-template-columns:1fr}
-#wDir .lbl{margin-bottom:6px}
-#dirSeg button{font-weight:700;letter-spacing:.5px}
 .delta{font-size:14px;min-height:20px;text-align:center;margin-top:4px}
 .delta.up{color:var(--ok)}
 .delta.down{color:var(--bad)}
@@ -176,17 +174,17 @@ input.switch:disabled{opacity:.4;cursor:not-allowed}
     <button class="txtbtn" id="nEdit" type="button">تعديل القائمة</button>
   </div>
   <div class="card prices" id="priceCard">
-    <div id="wDir" hidden><span class="lbl">اتجاه الصرف</span><div class="segd" id="dirSeg" role="group" aria-label="اتجاه الصرف"><button type="button" data-d="0" dir="ltr"></button><button type="button" data-d="1" dir="ltr"></button></div></div>
     <div id="wOne"><label for="inOne">السعر</label><input class="big" id="inOne" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="delta" id="dOne" hidden></div></div>
     <div class="bs" id="wBs">
-      <div id="wBuy"><label for="inBuy">شراء</label><input class="big" id="inBuy" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="delta" id="dBuy" hidden></div></div>
-      <div id="wSell"><label for="inSell">بيع</label><input class="big" id="inSell" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="delta" id="dSell" hidden></div></div>
+      <div id="wBuy"><label for="inBuy" id="lbBuy">شراء</label><input class="big" id="inBuy" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="delta" id="dBuy" hidden></div></div>
+      <div id="wSell"><label for="inSell" id="lbSell">بيع</label><input class="big" id="inSell" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="delta" id="dSell" hidden></div></div>
     </div>
     <div class="chips" id="chips" role="group" aria-label="عرض">
       <button type="button" data-m="both">الكل</button>
-      <button type="button" data-m="buy">شراء فقط</button>
-      <button type="button" data-m="sell">بيع فقط</button>
+      <button type="button" data-m="buy" id="chBuy">شراء فقط</button>
+      <button type="button" data-m="sell" id="chSell">بيع فقط</button>
     </div>
+    <label class="sw-row" id="dirRow"><span>كتابة «من SDG إلى EGP» و«من EGP إلى SDG» بدل «شراء» و«بيع»</span><input class="switch" id="dirLbl" type="checkbox"></label>
     <div class="warnline" id="warn" role="status" hidden></div>
     <div class="tlrow"><div class="meta" id="tLine"></div><button class="chipbtn" id="staleNow" type="button" hidden>الآن</button><button class="txtbtn" id="editT" type="button" aria-expanded="false" aria-controls="tEdit">تعديل</button></div>
     <div id="tEdit" class="tedit" hidden>
@@ -328,7 +326,7 @@ light:{bg:'#F4F1E8',panel:'#FFFFFF',pri:'#0E3B26',txt:'#0E3B26',mut:'#4A5A52'},
 gold:{bg:'#0B0F0D',panel:'#0E3B26',pri:'#D4AF37',txt:'#FFFFFF',mut:'#E7E2CF'},
 red:{bg:'#FFFFFF',panel:'#FFFFFF',pri:'#B3122E',txt:'#222222',mut:'#555555'}};
 function defaults(){return{brand:'',groupLink:'',addLink:false,pairs:[{l:'SDG / EGP',buy:'',sell:'',one:''}],mode:'both',style:'classic',unit:'جنيه سوداني مقابل 1 جنيه مصري',time:'',timeKey:'',tag:'سريع .. آمن .. بكل ثقة',
-size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,liveTime:true,
+size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,liveTime:true,dirLabels:false,
 info:{wa:'',hours:'',min:'',max:'',note:''},
 show:{flag:true,sub:true,pair:true,unit:true,time:true,tag:true,logo:true},
 scale:{brand:100,num:100,info:100}, cardKind:'price', noticeId:'', notices:null, msgTpl:''}}
@@ -341,7 +339,7 @@ o.pairs=o.pairs.filter(function(p){return p&&typeof p==='object'}).map(function(
 delete o.buy;delete o.sell;
 ['custom','info','show','scale'].forEach(function(k){o[k]=Object.assign({},S[k],o[k]||{})});
 Object.assign(S,o)}}}catch(e){}
-S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.liveTime=S.liveTime!==false;S.addLink=S.addLink===true;
+S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.liveTime=S.liveTime!==false;S.addLink=S.addLink===true;S.dirLabels=S.dirLabels===true;
 /* notices (saved announcement cards): seeded once, only when the key is missing; old data without it loads as before */
 if(!Array.isArray(S.notices)){S.notices=NOTICE_SEED.map(function(n){return Object.assign({},n)})}
 S.notices=S.notices.filter(function(n){return n&&typeof n==='object'}).map(function(n,i){return{id:String(n.id||('x'+Date.now().toString(36)+i)),title:String(n.title==null?'':n.title).slice(0,60),sub:String(n.sub==null?'':n.sub).slice(0,80),icon:['none','pause','clock'].indexOf(n.icon)>=0?n.icon:'none'}});
@@ -473,7 +471,10 @@ if(i.note.trim())L.push({ic:'note',lb:'',v:i.note.trim(),d:dirOf(i.note)});
 return L}
 /* ---- drawing context (set per draw call) ---- */
 var c,t,W,H,sb,sn,si,hasLogo,side,IL,P,n,single,m,NT;
+/* buy/sell wording: plain, or written as the exchange direction (switch on the Today card) */
 var LBL={buy:'شراء',sell:'بيع',one:'السعر'};
+function setLbl(){LBL.buy=S.dirLabels?'من SDG إلى EGP':'شراء';LBL.sell=S.dirLabels?'من EGP إلى SDG':'بيع'}
+setLbl();
 var STYLES=['classic','flags','receipt','split','minimal'];
 function kc(k){return k==='buy'?t.buy:k==='sell'?t.sell:t.pri}
 function modeKeys(){return m==='both'?['buy','sell']:[m]}
@@ -493,12 +494,6 @@ var k=1,it,fx,fn,body;
 for(;;){it=mk(k);fx=0;fn=0;it.forEach(function(q){if(q.flex)fn++;else fx+=q.h});body=h-fx;if(body>=need||k<=.5)break;k-=.04}
 var yy=y,bh=fn?Math.max(20,body)/fn:0;
 it.forEach(function(q){var hh=q.flex?bh:q.h;if(q.d)q.d(yy,hh);yy+=hh})}
-/* pair direction: "SDG / EGP" <-> "EGP / SDG". Only the wording flips (the saved label of the main pair); prices stay as typed */
-function pairSides(l){var a=String(l==null?'':l).split('/');if(a.length!==2)return null;a=a.map(function(x){return x.trim()});return a[0]&&a[1]&&a[0].toUpperCase()!==a[1].toUpperCase()?a:null}
-function dirOpts(l){var a=pairSides(l);if(!a)return null;var x=a.slice().sort(function(p,q){var ps=/^SDG$/i.test(p),qs=/^SDG$/i.test(q);if(ps!==qs)return ps?-1:1;return p<q?-1:p>q?1:0});
-return[x[0]+' / '+x[1],x[1]+' / '+x[0],a[0].toUpperCase()===x[0].toUpperCase()?0:1]}
-/* the two flags follow the label: Egypt first when the label starts with EGP */
-function flagKinds(){var a=pairSides(S.pairs[0]&&S.pairs[0].l);return a&&/^EGP$/i.test(a[0])&&/^SDG$/i.test(a[1])?['eg','sd']:['sd','eg']}
 /* flags + icons */
 function flagFill(kind,w,h){
 var x=-w/2,y=-h/2,s=h/3;
@@ -607,9 +602,9 @@ if(label){var ls=fit(c,label,56*s,900,w-40);T(c,label,x+w/2,by+90*s,ls,900,lc);
 fs=fit(c,vs,Math.min(size*s*sn,bh*.6),900,w-40,40);T(c,vs,x+w/2,by+bh/2+fs*.45+40*s,fs,900,t.txt,'ltr')}
 else{fs=fit(c,vs,Math.min(size*s*sn,bh*.7),900,w-40,40);T(c,vs,x+w/2,by+bh/2+fs*.36,fs,900,t.txt,'ltr')}};
 var bw=(aw-32)/2,w1=aw*.76;
-if(m==='both'){box(ax+aw-bw,bw,'شراء',t.buy,p0.buy,140);box(ax,bw,'بيع',t.sell,p0.sell,140)}
-else if(m==='buy')box(ax+(aw-w1)/2,w1,'شراء',t.buy,p0.buy,200,false);
-else if(m==='sell')box(ax+(aw-w1)/2,w1,'بيع',t.sell,p0.sell,200,false);
+if(m==='both'){box(ax+aw-bw,bw,LBL.buy,t.buy,p0.buy,140);box(ax,bw,LBL.sell,t.sell,p0.sell,140)}
+else if(m==='buy')box(ax+(aw-w1)/2,w1,LBL.buy,t.buy,p0.buy,200,false);
+else if(m==='sell')box(ax+(aw-w1)/2,w1,LBL.sell,t.sell,p0.sell,200,false);
 else box(ax+(aw-w1)/2,w1,null,null,p0.one,240,false);
 return}
 var x0=ax,tw2=aw,hh=Math.min(90,ah*.2),rh=Math.min(150,(ah-hh)/n),tot2=hh+rh*n,ty=ay+(ah-tot2)/2;
@@ -670,7 +665,7 @@ var it=[],fs=Math.min(1.3,H/1350)*k;
 it.push({h:40*k});
 add(it,logoItem(k,'center',x0,x1));
 if(S.show.flag)it.push({h:150*fs+22*k,d:function(y){var cy=y+(150*fs+22*k)/2;
-var fk=flagKinds();tilt(W/2-80*fs,cy,180*fs,120*fs,-8,fk[0],true,16);tilt(W/2+80*fs,cy+4*fs,180*fs,120*fs,6,fk[1],true,16)}});
+tilt(W/2-80*fs,cy,180*fs,120*fs,-8,'sd',true,16);tilt(W/2+80*fs,cy+4*fs,180*fs,120*fs,6,'eg',true,16)}});
 add(it,nameItem(k,'center',x0+60,x1-60,t.pri,96,0));
 add(it,lineItem(k,subText(true),t.mut,40,'center',x0+60,x1-60));
 it.push({flex:true,d:function(y,h){ratesBody(80,y,W-160,h)}});
@@ -763,7 +758,7 @@ var it=[],fs=Math.min(1.3,H/1350)*k;
 it.push({flex:true});
 add(it,logoItem(k,'center',X0,X1));
 if(S.show.flag)it.push({h:150*fs+22*k,d:function(y){var cy=y+(150*fs+22*k)/2;
-var fk=flagKinds();tilt(W/2-80*fs,cy,180*fs,120*fs,-8,fk[0],false,16);tilt(W/2+80*fs,cy+4*fs,180*fs,120*fs,6,fk[1],false,16)}});
+tilt(W/2-80*fs,cy,180*fs,120*fs,-8,'sd',false,16);tilt(W/2+80*fs,cy+4*fs,180*fs,120*fs,6,'eg',false,16)}});
 add(it,nameItem(k,'center',X0+60,X1-60,fg,88,0));
 add(it,lineItem(k,subText(true),fm,40,'center',X0+60,X1-60));
 it.push({flex:true});
@@ -839,7 +834,7 @@ return out}
 function numOf(v){var s=clean(v);if(!s||s==='.')return NaN;return parseFloat(s)}
 function $t(id,t){$(id).textContent=t}
 function timeLine(){$t('tLine','آخر تحديث: '+S.time+' · '+(S.liveTime?'مباشر':S.autoTime?'تلقائي':'يدوي')+(STALE?' · قديم':''));$('tLine').classList.toggle('warn',STALE);$('staleNow').hidden=!STALE}
-function upd(){save();render();updDelta();timeLine();syncLink();renderMsgTpl();syncDir()}
+function upd(){save();render();updDelta();timeLine();syncLink();renderMsgTpl()}
 /* message template editor: textarea shows the effective template; the preview is the resolved text for the current state */
 function renderMsgTpl(){var ta=$('msgTpl');if(!ta)return;if(document.activeElement!==ta)ta.value=tplText();$('msgPrev').textContent=msgText();renderPhHints()}
 /* each chip shows what its token becomes from the current data (short, one line) */
@@ -859,13 +854,9 @@ function syncPrices(){
 var p=S.pairs[0];
 [['inOne','one'],['inBuy','buy'],['inSell','sell']].forEach(function(q){var el=$(q[0]);if(document.activeElement!==el)el.value=p[q[1]]==null?'':p[q[1]]});
 if(document.activeElement!==$('pairLbl'))$('pairLbl').value=p.l==null?'':p.l;
-$t('pill',(p.l||'').trim());syncDir();
+$t('pill',(p.l||'').trim());
 $t('pvSub',STYLE_NAMES[S.style]+' · '+SIZE_NAMES[S.size])}
-function syncDir(){
-var o=S.cardKind==='notice'?null:dirOpts(S.pairs[0].l),w=$('wDir');w.hidden=!o;if(!o)return;
-[].forEach.call($('dirSeg').querySelectorAll('button'),function(b,i){b.textContent=o[i];var on=o[2]===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}
-$('dirSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var o=dirOpts(S.pairs[0].l);if(!o)return;
-var i=+b.dataset.d;if(o[2]===i)return;S.pairs[0].l=o[i];syncPrices();renderPairs();upd()});
+$('dirLbl').addEventListener('change',function(e){S.dirLabels=e.target.checked;setLbl();sync();upd()});
 function bindPrice(id,f){
 var el=$(id);
 el.addEventListener('input',function(){
@@ -938,7 +929,7 @@ function noticeText(){var nt=selNotice();if(!nt)return '';var tt=String(nt.title
 function priceText(){
 var p=S.pairs[0],keys=S.mode==='both'?['buy','sell']:[S.mode];
 if(S.mode==='one')return 'السعر: '+val(p.one);
-return keys.map(function(k){return(k==='buy'?'شراء: ':'بيع: ')+val(p[k])}).join(' | ')}
+return keys.map(function(k){return LBL[k]+': '+val(p[k])}).join(' | ')}
 function phValues(){
 var p=S.pairs[0],nk=S.cardKind==='notice';
 return{
@@ -989,17 +980,18 @@ $('custom').hidden=S.theme!=='custom';
 [].forEach.call(document.querySelectorAll('[data-sc]'),function(e){e.value=S.scale[e.dataset.sc];$('v_'+e.dataset.sc).textContent=S.scale[e.dataset.sc]+'%'});
 $('lsize').value=S.logoSize;$('v_ls').textContent=S.logoSize;
 $('lrm').disabled=!LOGO;$('logoAdd').textContent=LOGO?'تغيير الشعار':'إضافة شعار';
-$('autoT').checked=!!S.autoTime;$('liveT').checked=!!S.liveTime;
+$('autoT').checked=!!S.autoTime;$('liveT').checked=!!S.liveTime;$('dirLbl').checked=!!S.dirLabels;
+$t('lbBuy',LBL.buy);$t('lbSell',LBL.sell);$t('chBuy',S.dirLabels?'SDG إلى EGP':'شراء فقط');$t('chSell',S.dirLabels?'EGP إلى SDG':'بيع فقط');
 $('wOne').hidden=S.mode!=='one';$('wBs').hidden=S.mode==='one';
 $('wBs').classList.toggle('single',S.mode!=='both');
 $('wBuy').hidden=S.mode==='sell';$('wSell').hidden=S.mode==='buy';
-$('chips').hidden=S.mode==='one';
+$('chips').hidden=S.mode==='one';$('dirRow').hidden=S.mode==='one'||S.cardKind==='notice';
 seg('kindSeg','k',S.cardKind);nKindUI();
 syncPrices();syncLink()}
 /* price / notice mode: which Today controls show; the notice list follows the saved notices */
 function nKindUI(){var nk=S.cardKind==='notice';
-$('nBox').hidden=!nk;$('modeSeg').hidden=nk;$('wOne').hidden=nk||S.mode!=='one';$('wBs').hidden=nk||S.mode==='one';$('chips').hidden=nk||S.mode==='one';
-$('pill').hidden=nk;syncDir();renderNotices()}
+$('nBox').hidden=!nk;$('modeSeg').hidden=nk;$('wOne').hidden=nk||S.mode!=='one';$('wBs').hidden=nk||S.mode==='one';$('chips').hidden=nk||S.mode==='one';$('dirRow').hidden=nk||S.mode==='one';
+$('pill').hidden=nk;renderNotices()}
 function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
 function renderNotices(){
 var L=$('nList');if(!L)return;
