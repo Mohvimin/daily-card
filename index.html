@@ -377,7 +377,8 @@ var p=S.theme==='custom'?S.custom:PRESETS[S.theme]||PRESETS.light;
 var t={bg:p.bg,panel:p.panel,pri:p.pri,txt:p.txt,mut:p.mut};
 t.box=lum(t.panel)<.3?mix(t.panel,'#000000',.25):t.panel;
 t.line=mix(t.box,t.txt,.2);
-t.buy=pick(['#007229','#5FD38A'],t.box);t.sell=pick(['#CE1126','#FF8A8A'],t.box);
+/* buy and sell labels share the card's own accent, so neither side reads as a loss; text colour if the accent is too faint on the box */
+t.buy=t.sell=cr(t.pri,t.box)>=3?t.pri:t.txt;
 t.pill=cr(t.pri,'#FFFFFF')>=cr(t.pri,'#111111')?'#FFFFFF':'#111111';
 return t}
 /* drawing helpers */
