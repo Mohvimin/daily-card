@@ -46,6 +46,8 @@ input.big:focus{border-color:var(--g)}
 .prices>div>label{margin-bottom:6px}
 .bs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bs.single{grid-template-columns:1fr}
+#dirRow .lbl{margin-bottom:6px}
+#lblSeg button{font-size:14px}
 .delta{font-size:14px;min-height:20px;text-align:center;margin-top:4px}
 .delta.up{color:var(--ok)}
 .delta.down{color:var(--bad)}
@@ -184,7 +186,7 @@ input.switch:disabled{opacity:.4;cursor:not-allowed}
       <button type="button" data-m="buy" id="chBuy">شراء فقط</button>
       <button type="button" data-m="sell" id="chSell">بيع فقط</button>
     </div>
-    <label class="sw-row" id="dirRow"><span>كتابة «من SDG إلى EGP» و«من EGP إلى SDG» بدل «شراء» و«بيع»</span><input class="switch" id="dirLbl" type="checkbox"></label>
+    <div id="dirRow"><span class="lbl">تسمية السعرين</span><div class="segd" id="lblSeg" role="group" aria-label="تسمية السعرين"><button type="button" data-l="plain">شراء / بيع</button><button type="button" data-l="en" dir="ltr">SDG to EGP</button><button type="button" data-l="ar">ج.س الى ج.م</button></div></div>
     <div class="warnline" id="warn" role="status" hidden></div>
     <div class="tlrow"><div class="meta" id="tLine"></div><button class="chipbtn" id="staleNow" type="button" hidden>الآن</button><button class="txtbtn" id="editT" type="button" aria-expanded="false" aria-controls="tEdit">تعديل</button></div>
     <div id="tEdit" class="tedit" hidden>
@@ -326,7 +328,7 @@ light:{bg:'#F4F1E8',panel:'#FFFFFF',pri:'#0E3B26',txt:'#0E3B26',mut:'#4A5A52'},
 gold:{bg:'#0B0F0D',panel:'#0E3B26',pri:'#D4AF37',txt:'#FFFFFF',mut:'#E7E2CF'},
 red:{bg:'#FFFFFF',panel:'#FFFFFF',pri:'#B3122E',txt:'#222222',mut:'#555555'}};
 function defaults(){return{brand:'',groupLink:'',addLink:false,pairs:[{l:'SDG / EGP',buy:'',sell:'',one:''}],mode:'both',style:'classic',unit:'جنيه سوداني مقابل 1 جنيه مصري',time:'',timeKey:'',tag:'سريع .. آمن .. بكل ثقة',
-size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,liveTime:true,dirLabels:false,
+size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,liveTime:true,lblMode:'plain',
 info:{wa:'',hours:'',min:'',max:'',note:''},
 show:{flag:true,sub:true,pair:true,unit:true,time:true,tag:true,logo:true},
 scale:{brand:100,num:100,info:100}, cardKind:'price', noticeId:'', notices:null, msgTpl:''}}
@@ -339,7 +341,8 @@ o.pairs=o.pairs.filter(function(p){return p&&typeof p==='object'}).map(function(
 delete o.buy;delete o.sell;
 ['custom','info','show','scale'].forEach(function(k){o[k]=Object.assign({},S[k],o[k]||{})});
 Object.assign(S,o)}}}catch(e){}
-S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.liveTime=S.liveTime!==false;S.addLink=S.addLink===true;S.dirLabels=S.dirLabels===true;
+S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.liveTime=S.liveTime!==false;S.addLink=S.addLink===true;/* buy/sell wording: plain شراء/بيع, English or Arabic direction; the older on/off switch (dirLabels) maps to English */
+if(['plain','en','ar'].indexOf(S.lblMode)<0)S.lblMode='plain';if(S.dirLabels===true&&S.lblMode==='plain')S.lblMode='en';delete S.dirLabels;
 /* notices (saved announcement cards): seeded once, only when the key is missing; old data without it loads as before */
 if(!Array.isArray(S.notices)){S.notices=NOTICE_SEED.map(function(n){return Object.assign({},n)})}
 S.notices=S.notices.filter(function(n){return n&&typeof n==='object'}).map(function(n,i){return{id:String(n.id||('x'+Date.now().toString(36)+i)),title:String(n.title==null?'':n.title).slice(0,60),sub:String(n.sub==null?'':n.sub).slice(0,80),icon:['none','pause','clock'].indexOf(n.icon)>=0?n.icon:'none'}});
@@ -473,7 +476,8 @@ return L}
 var c,t,W,H,sb,sn,si,hasLogo,side,IL,P,n,single,m,NT;
 /* buy/sell wording: plain, or written as the exchange direction (switch on the Today card) */
 var LBL={buy:'شراء',sell:'بيع',one:'السعر'};
-function setLbl(){LBL.buy=S.dirLabels?'من SDG إلى EGP':'شراء';LBL.sell=S.dirLabels?'من EGP إلى SDG':'بيع'}
+var LBLS={plain:['شراء','بيع'],en:['SDG to EGP','EGP to SDG'],ar:['ج.س الى ج.م','ج.م الى ج.س']};
+function setLbl(){var a=LBLS[S.lblMode]||LBLS.plain;LBL.buy=a[0];LBL.sell=a[1]}
 setLbl();
 var STYLES=['classic','flags','receipt','split','minimal'];
 function kc(k){return k==='buy'?t.buy:k==='sell'?t.sell:t.pri}
@@ -856,7 +860,7 @@ var p=S.pairs[0];
 if(document.activeElement!==$('pairLbl'))$('pairLbl').value=p.l==null?'':p.l;
 $t('pill',(p.l||'').trim());
 $t('pvSub',STYLE_NAMES[S.style]+' · '+SIZE_NAMES[S.size])}
-$('dirLbl').addEventListener('change',function(e){S.dirLabels=e.target.checked;setLbl();sync();upd()});
+$('lblSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!LBLS[b.dataset.l])return;S.lblMode=b.dataset.l;setLbl();sync();upd()});
 function bindPrice(id,f){
 var el=$(id);
 el.addEventListener('input',function(){
@@ -980,8 +984,8 @@ $('custom').hidden=S.theme!=='custom';
 [].forEach.call(document.querySelectorAll('[data-sc]'),function(e){e.value=S.scale[e.dataset.sc];$('v_'+e.dataset.sc).textContent=S.scale[e.dataset.sc]+'%'});
 $('lsize').value=S.logoSize;$('v_ls').textContent=S.logoSize;
 $('lrm').disabled=!LOGO;$('logoAdd').textContent=LOGO?'تغيير الشعار':'إضافة شعار';
-$('autoT').checked=!!S.autoTime;$('liveT').checked=!!S.liveTime;$('dirLbl').checked=!!S.dirLabels;
-$t('lbBuy',LBL.buy);$t('lbSell',LBL.sell);$t('chBuy',S.dirLabels?'SDG إلى EGP':'شراء فقط');$t('chSell',S.dirLabels?'EGP إلى SDG':'بيع فقط');
+$('autoT').checked=!!S.autoTime;$('liveT').checked=!!S.liveTime;seg('lblSeg','l',S.lblMode);
+$t('lbBuy',LBL.buy);$t('lbSell',LBL.sell);$t('chBuy',S.lblMode==='plain'?'شراء فقط':LBL.buy);$t('chSell',S.lblMode==='plain'?'بيع فقط':LBL.sell);
 $('wOne').hidden=S.mode!=='one';$('wBs').hidden=S.mode==='one';
 $('wBs').classList.toggle('single',S.mode!=='both');
 $('wBuy').hidden=S.mode==='sell';$('wSell').hidden=S.mode==='buy';
