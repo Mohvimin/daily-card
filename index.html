@@ -188,6 +188,7 @@ input.switch:disabled{opacity:.4;cursor:not-allowed}
     <div class="tlrow"><div class="meta" id="tLine"></div><button class="chipbtn" id="staleNow" type="button" hidden>الآن</button><button class="txtbtn" id="editT" type="button" aria-expanded="false" aria-controls="tEdit">تعديل</button></div>
     <div id="tEdit" class="tedit" hidden>
       <div class="tm"><input id="time" type="text" aria-label="آخر تحديث"><button class="btn ghost" id="now" type="button">الآن</button></div>
+      <label class="sw-row"><span>الوقت الحالي دائماً (يتحدث مع ساعة الجهاز)</span><input class="switch" id="liveT" type="checkbox"></label>
       <label class="sw-row"><span>تحديث الوقت تلقائياً عند تغيير السعر</span><input class="switch" id="autoT" type="checkbox"></label>
     </div>
   </div>
@@ -324,7 +325,7 @@ light:{bg:'#F4F1E8',panel:'#FFFFFF',pri:'#0E3B26',txt:'#0E3B26',mut:'#4A5A52'},
 gold:{bg:'#0B0F0D',panel:'#0E3B26',pri:'#D4AF37',txt:'#FFFFFF',mut:'#E7E2CF'},
 red:{bg:'#FFFFFF',panel:'#FFFFFF',pri:'#B3122E',txt:'#222222',mut:'#555555'}};
 function defaults(){return{brand:'',groupLink:'',addLink:false,pairs:[{l:'SDG / EGP',buy:'',sell:'',one:''}],mode:'both',style:'classic',unit:'جنيه سوداني مقابل 1 جنيه مصري',time:'',timeKey:'',tag:'سريع .. آمن .. بكل ثقة',
-size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,
+size:'45',theme:'light',custom:Object.assign({},PRESETS.light),logoPos:'top',logoSize:160,autoTime:true,liveTime:true,
 info:{wa:'',hours:'',min:'',max:'',note:''},
 show:{flag:true,sub:true,pair:true,unit:true,time:true,tag:true,logo:true},
 scale:{brand:100,num:100,info:100}, cardKind:'price', noticeId:'', notices:null, msgTpl:''}}
@@ -337,7 +338,7 @@ o.pairs=o.pairs.filter(function(p){return p&&typeof p==='object'}).map(function(
 delete o.buy;delete o.sell;
 ['custom','info','show','scale'].forEach(function(k){o[k]=Object.assign({},S[k],o[k]||{})});
 Object.assign(S,o)}}}catch(e){}
-S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.addLink=S.addLink===true;
+S.groupLink=typeof S.groupLink==='string'?S.groupLink:'';S.liveTime=S.liveTime!==false;S.addLink=S.addLink===true;
 /* notices (saved announcement cards): seeded once, only when the key is missing; old data without it loads as before */
 if(!Array.isArray(S.notices)){S.notices=NOTICE_SEED.map(function(n){return Object.assign({},n)})}
 S.notices=S.notices.filter(function(n){return n&&typeof n==='object'}).map(function(n,i){return{id:String(n.id||('x'+Date.now().toString(36)+i)),title:String(n.title==null?'':n.title).slice(0,60),sub:String(n.sub==null?'':n.sub).slice(0,80),icon:['none','pause','clock'].indexOf(n.icon)>=0?n.icon:'none'}});
@@ -353,10 +354,12 @@ var $=function(i){return document.getElementById(i)};
 function nowStr(){try{return new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date())}catch(e){return new Date().toLocaleString()}}
 function nowKey(){try{var o={};new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(p){o[p.type]=p.value});return o.year+'-'+o.month+'-'+o.day+' '+o.hour}catch(e){return ''}}
 function refreshTime(){S.time=nowStr();S.timeKey=nowKey();STALE=false;sync();upd()}
-/* auto time: a stored stamp from an earlier day/hour is flagged, never silently replaced */
+/* auto time: a stored stamp from an earlier day/hour is flagged, never silently replaced (unless live time is on) */
 var STALE=false;
-if(!S.time){S.time=nowStr();S.timeKey=nowKey()}
+if(!S.time||S.liveTime){S.time=nowStr();S.timeKey=nowKey()}
 else if(S.autoTime&&nowKey()&&S.timeKey!==nowKey())STALE=true;
+/* live time: while on, the card's time follows the device clock; returns true when it changed */
+function liveStamp(){if(!S.liveTime)return false;var t=nowStr();if(t===S.time)return false;S.time=t;S.timeKey=nowKey();STALE=false;var el=$('time');if(el&&document.activeElement!==el)el.value=t;return true}
 function save(){try{localStorage.setItem('rt1',JSON.stringify(S))}catch(e){}}
 function msg(t){var m=$('msg');m.textContent=t||'';m.hidden=!t}
 /* colours */
@@ -826,7 +829,7 @@ else if(ch==='.'&&!dot){dot=true;out+='.'}}
 return out}
 function numOf(v){var s=clean(v);if(!s||s==='.')return NaN;return parseFloat(s)}
 function $t(id,t){$(id).textContent=t}
-function timeLine(){$t('tLine','آخر تحديث: '+S.time+' · '+(S.autoTime?'تلقائي':'يدوي')+(STALE?' · قديم':''));$('tLine').classList.toggle('warn',STALE);$('staleNow').hidden=!STALE}
+function timeLine(){$t('tLine','آخر تحديث: '+S.time+' · '+(S.liveTime?'مباشر':S.autoTime?'تلقائي':'يدوي')+(STALE?' · قديم':''));$('tLine').classList.toggle('warn',STALE);$('staleNow').hidden=!STALE}
 function upd(){save();render();updDelta();timeLine();syncLink();renderMsgTpl()}
 /* message template editor: textarea shows the effective template; the preview is the resolved text for the current state */
 function renderMsgTpl(){var ta=$('msgTpl');if(!ta)return;if(document.activeElement!==ta)ta.value=tplText();$('msgPrev').textContent=msgText();renderPhHints()}
@@ -950,6 +953,7 @@ document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execComma
 if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).then(function(){return true},function(){return fb()});
 return Promise.resolve(fb())}
 function copyText(){
+if(liveStamp())upd();
 return copyRaw(msgText()).then(function(ok){toast(ok?'تم النسخ':'تعذر النسخ')})}
 $('copy').addEventListener('click',function(){copyText()});
 /* pairs editor (advanced) */
@@ -971,7 +975,7 @@ $('custom').hidden=S.theme!=='custom';
 [].forEach.call(document.querySelectorAll('[data-sc]'),function(e){e.value=S.scale[e.dataset.sc];$('v_'+e.dataset.sc).textContent=S.scale[e.dataset.sc]+'%'});
 $('lsize').value=S.logoSize;$('v_ls').textContent=S.logoSize;
 $('lrm').disabled=!LOGO;$('logoAdd').textContent=LOGO?'تغيير الشعار':'إضافة شعار';
-$('autoT').checked=!!S.autoTime;
+$('autoT').checked=!!S.autoTime;$('liveT').checked=!!S.liveTime;
 $('wOne').hidden=S.mode!=='one';$('wBs').hidden=S.mode==='one';
 $('wBs').classList.toggle('single',S.mode!=='both');
 $('wBuy').hidden=S.mode==='sell';$('wSell').hidden=S.mode==='buy';
@@ -1046,7 +1050,7 @@ $('unit').addEventListener('input',function(e){S.unit=e.target.value;upd()});
 $('tag').addEventListener('input',function(e){S.tag=e.target.value;upd()});
 $('grpLink').addEventListener('input',function(e){S.groupLink=e.target.value.trim();upd()});
 $('addLink').addEventListener('change',function(e){S.addLink=e.target.checked;upd()});
-$('time').addEventListener('input',function(e){S.time=e.target.value;STALE=false;upd()});
+$('time').addEventListener('input',function(e){S.time=e.target.value;STALE=false;if(S.liveTime){S.liveTime=false;$('liveT').checked=false}upd()});
 $('pairLbl').addEventListener('input',function(e){S.pairs[0].l=e.target.value;renderPairs();upd()});
 $('pairs').addEventListener('input',function(e){var d=e.target.dataset;if(d.f==null)return;S.pairs[+d.i][d.f]=e.target.value;if(S.autoTime&&d.f!=='l')autoStamp();syncPrices();upd()});
 $('pairs').addEventListener('click',function(e){var b=e.target.closest('[data-del]');if(!b||S.pairs.length<2)return;S.pairs.splice(+b.dataset.del,1);renderPairs();upd()});
@@ -1068,6 +1072,10 @@ $('lsize').addEventListener('input',function(e){S.logoSize=+e.target.value;$('v_
 [].forEach.call(document.querySelectorAll('[data-sc]'),function(e){e.addEventListener('input',function(){S.scale[e.dataset.sc]=+e.value;$('v_'+e.dataset.sc).textContent=e.value+'%';upd()})});
 $('now').addEventListener('click',refreshTime);$('staleNow').addEventListener('click',refreshTime);
 $('autoT').addEventListener('change',function(e){S.autoTime=e.target.checked;STALE=false;upd()});
+$('liveT').addEventListener('change',function(e){S.liveTime=e.target.checked;STALE=false;liveStamp();upd()});
+/* keep the time current while the app is open, and when it comes back to the screen */
+setInterval(function(){if(liveStamp())upd()},10000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&liveStamp())upd()});
 $('editT').addEventListener('click',function(){var open=$('tEdit').hidden;$('tEdit').hidden=!open;this.setAttribute('aria-expanded',open?'true':'false')});
 $('logoFile').addEventListener('change',function(e){
 var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
@@ -1089,6 +1097,7 @@ $('lrm').addEventListener('click',function(){LOGO='';setLogo('');try{localStorag
 /* share: the full-size PNG; a successful share or download records the shared prices */
 $('share').addEventListener('click',function(){
 if(emptyParts().length&&!confirm('بعض الحقول فارغة. هل تريد المشاركة على أي حال؟'))return;
+if(liveStamp())upd();
 var btn=this,text=linkOn()?msgText():null;btn.disabled=true;
 Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve(),LOGOP]).then(function(){
 var o=document.createElement('canvas');draw(o);
